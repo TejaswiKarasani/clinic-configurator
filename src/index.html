@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clinic Onboarding Configurator — TriFetch</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #f9fafb; color: #111827; }
+
+    .header { background: #1e40af; color: white; padding: 1rem 2rem; display: flex; align-items: center; gap: 1rem; }
+    .header h1 { font-size: 1.2rem; font-weight: 700; }
+    .header span { font-size: 0.85rem; opacity: 0.8; }
+
+    .container { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+
+    .steps { display: flex; gap: 0 ; margin-bottom: 2rem; }
+    .step { flex: 1; padding: 0.75rem 1rem; text-align: center; font-size: 0.85rem; font-weight: 500; background: #e5e7eb; color: #6b7280; border-right: 2px solid #f9fafb; cursor: pointer; transition: all 0.2s; }
+    .step:first-child { border-radius: 0.5rem 0 0 0.5rem; }
+    .step:last-child { border-radius: 0 0.5rem 0.5rem 0; border-right: none; }
+    .step.active { background: #1e40af; color: white; }
+    .step.done { background: #16a34a; color: white; }
+
+    .card { background: white; border-radius: 1rem; border: 1px solid #e5e7eb; padding: 2rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+    .card h2 { font-size: 1.2rem; font-weight: 700; color: #1e40af; margin-bottom: 0.25rem; }
+    .card .subtitle { font-size: 0.85rem; color: #6b7280; margin-bottom: 1.5rem; }
+
+    label { display: block; font-size: 0.85rem; font-weight: 600; color: #374151; margin-bottom: 0.3rem; margin-top: 1rem; }
+    input, select, textarea { width: 100%; padding: 0.65rem 0.9rem; border: 1px solid #d1d5db; border-radius: 0.5rem; font-size: 0.95rem; color: #111827; background: #fff; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #1e40af; border-color: transparent; }
+    textarea { min-height: 80px; resize: vertical; }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+
+    .toggle-group { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+    .toggle { padding: 0.4rem 0.9rem; border-radius: 2rem; border: 1px solid #d1d5db; font-size: 0.85rem; cursor: pointer; background: #fff; color: #374151; transition: all 0.15s; }
+    .toggle.on { background: #1e40af; color: white; border-color: #1e40af; }
+
+    .rule-row { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
+    .rule-row input, .rule-row select { flex: 1; margin: 0; }
+    .remove-btn { padding: 0.4rem 0.7rem; background: #fef2f2; border: 1px solid #fecaca; border-radius: 0.4rem; color: #dc2626; cursor: pointer; font-size: 0.85rem; flex-shrink: 0; }
+    .add-btn { margin-top: 0.75rem; padding: 0.5rem 1rem; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.5rem; color: #1e40af; font-size: 0.85rem; cursor: pointer; font-weight: 500; }
+
+    .nav { display: flex; justify-content: space-between; margin-top: 1.5rem; }
+    .btn { padding: 0.75rem 1.5rem; border-radius: 0.5rem; font-size: 0.95rem; font-weight: 600; cursor: pointer; border: none; }
+    .btn-primary { background: #1e40af; color: white; }
+    .btn-primary:hover { background: #1d3899; }
+    .btn-secondary { background: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
+    .btn-success { background: #16a34a; color: white; }
+
+    /* Preview */
+    .preview { background: #0f172a; color: #e2e8f0; border-radius: 0.75rem; padding: 1.5rem; font-family: monospace; font-size: 0.82rem; line-height: 1.6; overflow: auto; max-height: 500px; }
+    .preview .key { color: #7dd3fc; }
+    .preview .string { color: #86efac; }
+    .preview .number { color: #fcd34d; }
+    .preview .bool { color: #f9a8d4; }
+
+    .workflow-viz { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem; }
+    .wf-node { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.75rem; padding: 1rem 1.25rem; display: flex; align-items: center; gap: 0.75rem; }
+    .wf-node .icon { font-size: 1.4rem; }
+    .wf-node .info h4 { font-size: 0.9rem; font-weight: 600; color: #1e40af; }
+    .wf-node .info p { font-size: 0.8rem; color: #6b7280; }
+    .wf-arrow { text-align: center; color: #9ca3af; font-size: 1.2rem; }
+
+    .badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 2rem; font-size: 0.75rem; font-weight: 600; background: #dcfce7; color: #16a34a; margin-left: 0.5rem; }
+    .badge.warn { background: #fef3c7; color: #d97706; }
+
+    .success-banner { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 0.75rem; padding: 1.5rem; text-align: center; }
+    .success-banner h2 { color: #16a34a; font-size: 1.4rem; margin-bottom: 0.5rem; }
+    .success-banner p { color: #374151; font-size: 0.9rem; }
+
+    .section-hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>🏥 TriFetch Clinic Onboarding Configurator</h1>
+    <span>Self-serve workflow setup — no engineering required</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Steps -->
+  <div class="steps">
+    <div class="step active" id="step-tab-1" onclick="goTo(1)">1. Clinic Info</div>
+    <div class="step" id="step-tab-2" onclick="goTo(2)">2. Referral Routing</div>
+    <div class="step" id="step-tab-3" onclick="goTo(3)">3. Prior Auth</div>
+    <div class="step" id="step-tab-4" onclick="goTo(4)">4. Linda Voice Agent</div>
+    <div class="step" id="step-tab-5" onclick="goTo(5)">5. Notifications</div>
+    <div class="step" id="step-tab-6" onclick="goTo(6)">6. Preview & Export</div>
+  </div>
+
+  <!-- Step 1: Clinic Info -->
+  <div id="step-1">
+    <div class="card">
+      <h2>Clinic Information</h2>
+      <div class="subtitle">Basic details about your clinic and specialties served.</div>
+      <div class="row">
+        <div>
+          <label>Clinic Name</label>
+          <input id="clinic_name" placeholder="e.g. Sunrise Cardiology" />
+        </div>
+        <div>
+          <label>EHR System</label>
+          <select id="ehr_system">
+            <option value="">Select EHR...</option>
+            <option>athenahealth</option>
+            <option>NextGen</option>
+            <option>eClinicalWorks</option>
+            <option>Oracle Health</option>
+            <option>Epic</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Specialty</label>
+          <select id="specialty">
+            <option value="">Select specialty...</option>
+            <option>Cardiology</option>
+            <option>Ophthalmology</option>
+            <option>Orthopedics</option>
+            <option>Physical Therapy</option>
+            <option>Pediatrics</option>
+            <option>Allergy / ENT</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label>Timezone</label>
+          <select id="timezone">
+            <option>America/New_York</option>
+            <option>America/Chicago</option>
+            <option>America/Denver</option>
+            <option>America/Los_Angeles</option>
+          </select>
+        </div>
+      </div>
+      <label>Working Hours</label>
+      <div class="row">
+        <div>
+          <label>Open</label>
+          <input type="time" id="hours_open" value="08:00" />
+        </div>
+        <div>
+          <label>Close</label>
+          <input type="time" id="hours_close" value="17:00" />
+        </div>
+      </div>
+    </div>
+    <div class="nav">
+      <div></div>
+      <button class="btn btn-primary" onclick="goTo(2)">Next →</button>
+    </div>
+  </div>
+
+  <!-- Step 2: Referral Routing -->
+  <div id="step-2" class="section-hidden">
+    <div class="card">
+      <h2>Referral Routing Rules</h2>
+      <div class="subtitle">Define how incoming referrals are triaged and assigned to providers.</div>
+
+      <label>Default Routing Strategy</label>
+      <select id="routing_strategy">
+        <option value="round_robin">Round Robin (distribute evenly across providers)</option>
+        <option value="specialty_match">Specialty Match (match referral diagnosis to provider)</option>
+        <option value="availability">Availability-based (assign to next available slot)</option>
+        <option value="manual">Manual Review (staff assigns every referral)</option>
+      </select>
+
+      <label>Auto-accept referrals from known referring providers?</label>
+      <select id="auto_accept">
+        <option value="true">Yes — auto-accept and schedule</option>
+        <option value="false">No — require staff review for all</option>
+      </select>
+
+      <label>Urgent Referral Threshold (hours to respond)</label>
+      <input type="number" id="urgent_threshold" value="4" min="1" max="72" />
+
+      <label>Referral Sources Accepted</label>
+      <div class="toggle-group" id="referral_sources">
+        <div class="toggle on" onclick="toggleItem(this)">Fax</div>
+        <div class="toggle on" onclick="toggleItem(this)">EHR Direct</div>
+        <div class="toggle on" onclick="toggleItem(this)">Phone</div>
+        <div class="toggle" onclick="toggleItem(this)">Patient Portal</div>
+        <div class="toggle" onclick="toggleItem(this)">Email</div>
+      </div>
+
+      <label>Routing Rules (diagnosis → provider)</label>
+      <div id="routing_rules">
+        <div class="rule-row">
+          <input placeholder="Diagnosis keyword (e.g. chest pain)" />
+          <span style="color:#6b7280;flex-shrink:0">→</span>
+          <input placeholder="Assign to (e.g. Dr. Smith)" />
+          <button class="remove-btn" onclick="removeRule(this)">✕</button>
+        </div>
+      </div>
+      <button class="add-btn" onclick="addRule()">+ Add Rule</button>
+    </div>
+    <div class="nav">
+      <button class="btn btn-secondary" onclick="goTo(1)">← Back</button>
+      <button class="btn btn-primary" onclick="goTo(3)">Next →</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Prior Auth -->
+  <div id="step-3" class="section-hidden">
+    <div class="card">
+      <h2>Prior Authorization Settings</h2>
+      <div class="subtitle">Configure escalation thresholds and automation limits for prior auth requests.</div>
+
+      <label>Auto-submit Prior Auth Requests?</label>
+      <select id="prior_auth_auto_submit">
+        <option value="true">Yes — submit automatically when referral is accepted</option>
+        <option value="false">No — require staff to initiate manually</option>
+      </select>
+
+      <label>Escalate to Staff if No Response After (days)</label>
+      <input type="number" id="prior_auth_escalate_days" value="3" min="1" max="14" />
+
+      <label>Auto-appeal Denials?</label>
+      <select id="prior_auth_auto_appeal">
+        <option value="true">Yes — auto-submit first-level appeal</option>
+        <option value="false">No — notify staff and wait for instruction</option>
+      </select>
+
+      <label>Payers Requiring Manual Review (always)</label>
+      <div class="toggle-group" id="manual_payers">
+        <div class="toggle" onclick="toggleItem(this)">Medicare</div>
+        <div class="toggle" onclick="toggleItem(this)">Medicaid</div>
+        <div class="toggle" onclick="toggleItem(this)">UnitedHealth</div>
+        <div class="toggle" onclick="toggleItem(this)">Aetna</div>
+        <div class="toggle" onclick="toggleItem(this)">BlueCross</div>
+        <div class="toggle" onclick="toggleItem(this)">Cigna</div>
+      </div>
+
+      <label>Human-in-the-loop Checkpoint</label>
+      <select id="prior_auth_checkpoint">
+        <option value="before_submit">Before every submission</option>
+        <option value="on_denial">Only on denial</option>
+        <option value="on_escalation">Only on escalation</option>
+        <option value="never">Never (fully automated)</option>
+      </select>
+    </div>
+    <div class="nav">
+      <button class="btn btn-secondary" onclick="goTo(2)">← Back</button>
+      <button class="btn btn-primary" onclick="goTo(4)">Next →</button>
+    </div>
+  </div>
+
+  <!-- Step 4: Linda Voice Agent -->
+  <div id="step-4" class="section-hidden">
+    <div class="card">
+      <h2>Linda Voice Agent Configuration</h2>
+      <div class="subtitle">Customize how Linda handles inbound calls for your clinic.</div>
+
+      <label>Agent Name (how Linda introduces herself)</label>
+      <input id="agent_name" placeholder="e.g. Linda" value="Linda" />
+
+      <label>Greeting Script</label>
+      <textarea id="greeting_script">Thank you for calling {{clinic_name}}. This is {{agent_name}}, your virtual assistant. How can I help you today?</textarea>
+
+      <label>Capabilities Enabled</label>
+      <div class="toggle-group" id="linda_capabilities">
+        <div class="toggle on" onclick="toggleItem(this)">Schedule Appointments</div>
+        <div class="toggle on" onclick="toggleItem(this)">Check Insurance</div>
+        <div class="toggle on" onclick="toggleItem(this)">Referral Status</div>
+        <div class="toggle" onclick="toggleItem(this)">Prescription Refills</div>
+        <div class="toggle" onclick="toggleItem(this)">Lab Results</div>
+        <div class="toggle on" onclick="toggleItem(this)">After-hours Voicemail</div>
+      </div>
+
+      <label>Escalate to Human Staff After (unanswered intents)</label>
+      <input type="number" id="escalate_after" value="2" min="1" max="5" />
+
+      <label>Languages Supported</label>
+      <div class="toggle-group" id="languages">
+        <div class="toggle on" onclick="toggleItem(this)">English</div>
+        <div class="toggle" onclick="toggleItem(this)">Spanish</div>
+        <div class="toggle" onclick="toggleItem(this)">Mandarin</div>
+        <div class="toggle" onclick="toggleItem(this)">French</div>
+        <div class="toggle" onclick="toggleItem(this)">Hindi</div>
+      </div>
+
+      <label>After-hours Behavior</label>
+      <select id="after_hours">
+        <option value="voicemail">Take voicemail and notify staff</option>
+        <option value="schedule_callback">Offer to schedule a callback</option>
+        <option value="emergency_only">Handle emergencies only, redirect others</option>
+        <option value="off">Disable Linda after hours</option>
+      </select>
+    </div>
+    <div class="nav">
+      <button class="btn btn-secondary" onclick="goTo(3)">← Back</button>
+      <button class="btn btn-primary" onclick="goTo(5)">Next →</button>
+    </div>
+  </div>
+
+  <!-- Step 5: Notifications -->
+  <div id="step-5" class="section-hidden">
+    <div class="card">
+      <h2>Staff Notification Preferences</h2>
+      <div class="subtitle">Choose how and when your team gets notified about key events.</div>
+
+      <label>Notification Channels</label>
+      <div class="toggle-group" id="notif_channels">
+        <div class="toggle on" onclick="toggleItem(this)">Email</div>
+        <div class="toggle on" onclick="toggleItem(this)">SMS</div>
+        <div class="toggle" onclick="toggleItem(this)">Slack</div>
+        <div class="toggle" onclick="toggleItem(this)">EHR In-app</div>
+      </div>
+
+      <label>Notify on These Events</label>
+      <div class="toggle-group" id="notif_events">
+        <div class="toggle on" onclick="toggleItem(this)">New Referral Received</div>
+        <div class="toggle on" onclick="toggleItem(this)">Prior Auth Denied</div>
+        <div class="toggle on" onclick="toggleItem(this)">Prior Auth Approved</div>
+        <div class="toggle on" onclick="toggleItem(this)">Urgent Referral</div>
+        <div class="toggle" onclick="toggleItem(this)">Appointment Scheduled</div>
+        <div class="toggle" onclick="toggleItem(this)">Linda Escalation</div>
+        <div class="toggle on" onclick="toggleItem(this)">Appeal Required</div>
+      </div>
+
+      <label>Notification Roles</label>
+      <div id="notif_roles">
+        <div class="rule-row">
+          <input placeholder="Role (e.g. Front Desk Manager)" />
+          <input placeholder="Email or phone" />
+          <button class="remove-btn" onclick="removeRule(this)">✕</button>
+        </div>
+      </div>
+      <button class="add-btn" onclick="addNotifRole()">+ Add Role</button>
+
+      <label>Daily Summary Report</label>
+      <select id="daily_summary">
+        <option value="true">Yes — send daily summary to all roles</option>
+        <option value="false">No</option>
+      </select>
+    </div>
+    <div class="nav">
+      <button class="btn btn-secondary" onclick="goTo(4)">← Back</button>
+      <button class="btn btn-primary" onclick="goTo(6)">Next →</button>
+    </div>
+  </div>
+
+  <!-- Step 6: Preview & Export -->
+  <div id="step-6" class="section-hidden">
+    <div class="card">
+      <h2>Workflow Preview</h2>
+      <div class="subtitle">Visual representation of your configured clinic workflow.</div>
+      <div class="workflow-viz" id="workflow_viz"></div>
+    </div>
+
+    <div class="card">
+      <h2>Generated Config <span class="badge">v1.0</span> <span class="badge warn">YAML</span></h2>
+      <div class="subtitle">This config is validated and ready to be ingested by TriFetch's automation platform.</div>
+      <div style="display:flex;gap:0.75rem;margin-bottom:1rem;">
+        <button class="btn btn-secondary" onclick="showFormat('yaml')">YAML</button>
+        <button class="btn btn-secondary" onclick="showFormat('json')">JSON</button>
+        <button class="btn btn-success" onclick="downloadConfig()">⬇ Download Config</button>
+      </div>
+      <pre class="preview" id="config_preview"></pre>
+    </div>
+
+    <div class="success-banner">
+      <h2>✅ Configuration Complete</h2>
+      <p>Your clinic workflow config has been generated. Share it with your TriFetch onboarding team or download it directly.</p>
+      <p style="margin-top:0.5rem;font-size:0.8rem;color:#6b7280;">Config version: 1.0 &nbsp;|&nbsp; Generated: <span id="gen_time"></span></p>
+    </div>
+
+    <div class="nav" style="margin-top:1.5rem;">
+      <button class="btn btn-secondary" onclick="goTo(5)">← Back</button>
+      <button class="btn btn-success" onclick="downloadConfig()">⬇ Download & Submit</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let currentStep = 1;
+let configFormat = 'yaml';
+
+function goTo(step) {
+  document.getElementById(`step-${currentStep}`).classList.add('section-hidden');
+  document.getElementById(`step-tab-${currentStep}`).classList.remove('active');
+  document.getElementById(`step-tab-${currentStep}`).classList.add('done');
+
+  currentStep = step;
+  document.getElementById(`step-${step}`).classList.remove('section-hidden');
+  document.getElementById(`step-tab-${step}`).classList.add('active');
+  document.getElementById(`step-tab-${step}`).classList.remove('done');
+
+  if (step === 6) renderPreview();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function toggleItem(el) {
+  el.classList.toggle('on');
+}
+
+function getToggles(groupId) {
+  return Array.from(document.querySelectorAll(`#${groupId} .toggle.on`)).map(el => el.textContent.trim());
+}
+
+function addRule() {
+  const container = document.getElementById('routing_rules');
+  const row = document.createElement('div');
+  row.className = 'rule-row';
+  row.innerHTML = `<input placeholder="Diagnosis keyword" /><span style="color:#6b7280;flex-shrink:0">→</span><input placeholder="Assign to provider" /><button class="remove-btn" onclick="removeRule(this)">✕</button>`;
+  container.appendChild(row);
+}
+
+function addNotifRole() {
+  const container = document.getElementById('notif_roles');
+  const row = document.createElement('div');
+  row.className = 'rule-row';
+  row.innerHTML = `<input placeholder="Role (e.g. Billing Manager)" /><input placeholder="Email or phone" /><button class="remove-btn" onclick="removeRule(this)">✕</button>`;
+  container.appendChild(row);
+}
+
+function removeRule(btn) {
+  btn.parentElement.remove();
+}
+
+function getRoutingRules() {
+  return Array.from(document.querySelectorAll('#routing_rules .rule-row')).map(row => {
+    const inputs = row.querySelectorAll('input');
+    return { diagnosis: inputs[0].value || 'any', assign_to: inputs[1].value || 'unassigned' };
+  });
+}
+
+function getNotifRoles() {
+  return Array.from(document.querySelectorAll('#notif_roles .rule-row')).map(row => {
+    const inputs = row.querySelectorAll('input');
+    return { role: inputs[0].value || 'Staff', contact: inputs[1].value || '' };
+  });
+}
+
+function buildConfig() {
+  return {
+    version: "1.0",
+    generated_at: new Date().toISOString(),
+    clinic: {
+      name: document.getElementById('clinic_name').value || 'My Clinic',
+      ehr_system: document.getElementById('ehr_system').value || 'athenahealth',
+      specialty: document.getElementById('specialty').value || 'General',
+      timezone: document.getElementById('timezone').value,
+      working_hours: {
+        open: document.getElementById('hours_open').value,
+        close: document.getElementById('hours_close').value,
+      }
+    },
+    referral_routing: {
+      strategy: document.getElementById('routing_strategy').value,
+      auto_accept_known_providers: document.getElementById('auto_accept').value === 'true',
+      urgent_response_threshold_hours: parseInt(document.getElementById('urgent_threshold').value),
+      accepted_sources: getToggles('referral_sources'),
+      rules: getRoutingRules(),
+    },
+    prior_authorization: {
+      auto_submit: document.getElementById('prior_auth_auto_submit').value === 'true',
+      escalate_after_days: parseInt(document.getElementById('prior_auth_escalate_days').value),
+      auto_appeal_denials: document.getElementById('prior_auth_auto_appeal').value === 'true',
+      manual_review_payers: getToggles('manual_payers'),
+      human_checkpoint: document.getElementById('prior_auth_checkpoint').value,
+    },
+    linda_voice_agent: {
+      agent_name: document.getElementById('agent_name').value,
+      greeting_script: document.getElementById('greeting_script').value,
+      capabilities: getToggles('linda_capabilities'),
+      escalate_after_unanswered: parseInt(document.getElementById('escalate_after').value),
+      languages: getToggles('languages'),
+      after_hours_behavior: document.getElementById('after_hours').value,
+    },
+    notifications: {
+      channels: getToggles('notif_channels'),
+      events: getToggles('notif_events'),
+      roles: getNotifRoles(),
+      daily_summary: document.getElementById('daily_summary').value === 'true',
+    }
+  };
+}
+
+function toYaml(obj, indent = 0) {
+  const pad = '  '.repeat(indent);
+  let out = '';
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === null || v === undefined) continue;
+    if (Array.isArray(v)) {
+      if (v.length === 0) { out += `${pad}${k}: []\n`; continue; }
+      if (typeof v[0] === 'object') {
+        out += `${pad}${k}:\n`;
+        v.forEach(item => { out += `${pad}  -\n${toYaml(item, indent + 2)}`; });
+      } else {
+        out += `${pad}${k}:\n`;
+        v.forEach(item => { out += `${pad}  - ${JSON.stringify(item)}\n`; });
+      }
+    } else if (typeof v === 'object') {
+      out += `${pad}${k}:\n${toYaml(v, indent + 1)}`;
+    } else {
+      out += `${pad}${k}: ${JSON.stringify(v)}\n`;
+    }
+  }
+  return out;
+}
+
+function showFormat(fmt) {
+  configFormat = fmt;
+  renderPreview();
+}
+
+function renderPreview() {
+  const config = buildConfig();
+  document.getElementById('gen_time').textContent = new Date().toLocaleString();
+
+  const preview = document.getElementById('config_preview');
+  if (configFormat === 'json') {
+    preview.textContent = JSON.stringify(config, null, 2);
+  } else {
+    preview.textContent = toYaml(config);
+  }
+
+  // Workflow visualization
+  const clinicName = config.clinic.name;
+  const viz = document.getElementById('workflow_viz');
+  viz.innerHTML = `
+    <div class="wf-node"><div class="icon">📞</div><div class="info"><h4>Linda Voice Agent — ${config.linda_voice_agent.agent_name}</h4><p>Handles inbound calls · ${config.linda_voice_agent.languages.join(', ')} · ${config.linda_voice_agent.capabilities.length} capabilities enabled</p></div></div>
+    <div class="wf-arrow">↓</div>
+    <div class="wf-node"><div class="icon">📋</div><div class="info"><h4>Referral Intake</h4><p>Strategy: ${config.referral_routing.strategy} · Sources: ${config.referral_routing.accepted_sources.join(', ')} · Urgent threshold: ${config.referral_routing.urgent_response_threshold_hours}h</p></div></div>
+    <div class="wf-arrow">↓</div>
+    <div class="wf-node"><div class="icon">🔀</div><div class="info"><h4>Routing Rules</h4><p>${config.referral_routing.rules.length} custom rules · Auto-accept known providers: ${config.referral_routing.auto_accept_known_providers ? 'Yes' : 'No'}</p></div></div>
+    <div class="wf-arrow">↓</div>
+    <div class="wf-node"><div class="icon">🏥</div><div class="info"><h4>Prior Authorization</h4><p>Auto-submit: ${config.prior_authorization.auto_submit ? 'Yes' : 'No'} · Checkpoint: ${config.prior_authorization.human_checkpoint} · Escalate after ${config.prior_authorization.escalate_after_days} days</p></div></div>
+    <div class="wf-arrow">↓</div>
+    <div class="wf-node"><div class="icon">🔔</div><div class="info"><h4>Notifications</h4><p>Channels: ${config.notifications.channels.join(', ')} · ${config.notifications.events.length} events · ${config.notifications.roles.length} roles configured</p></div></div>
+  `;
+}
+
+function downloadConfig() {
+  const config = buildConfig();
+  const content = configFormat === 'json' ? JSON.stringify(config, null, 2) : toYaml(config);
+  const ext = configFormat === 'json' ? 'json' : 'yaml';
+  const blob = new Blob([content], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `trifetch-workflow-config-v1.${ext}`;
+  a.click();
+}
+</script>
+</body>
+</html>
